@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+final class ImageHelper
+{
+    /**
+     * Process an array of base64 strings, existing filenames, or uploaded files.
+     *
+     * @param  array<int, string|UploadedFile>|null  $images
+     * @return list<string>|null
+     */
+    public static function processImageArray(?array $images, string $folder): ?array
+    {
+        if ($images === null || $images === []) {
+            return null;
+        }
+
+        $files = [];
+        foreach ($images as $img) {
+            if ($img instanceof UploadedFile) {
+                $stored = $img->store($folder, 'public');
+                $files[] = basename($stored);
+            } elseif (is_string($img) && preg_match('/^data:image\/(\w+);base64,/', $img)) {
+                $saved = self::saveBase64Image($img, $folder);
+                if ($saved) {
+                    $files[] = $saved;
+                }
+            } elseif (is_string($img) && $img !== '') {
+                $files[] = basename($img);
+            }
+        }
+
+        return $files !== [] ? $files : null;
+    }
+
+    public static function saveBase64Image(string $dataUrl, string $folder): ?string
+    {
+        if (! preg_match('/^data:image\/(\w+);base64,/', $dataUrl, $matches)) {
+            return null;
+        }
+
+        $extension = $matches[1] === 'jpeg' ? 'jpg' : $matches[1];
+        $data = preg_replace('/^data:image\/\w+;base64,/', '', $dataUrl);
+        $data = str_replace(' ', '+', $data);
+        $decoded = base64_decode($data);
+        if ($decoded === false) {
+            return null;
+        }
+
+        $filename = uniqid($folder . '_') . '.' . $extension;
+        Storage::disk('public')->put($folder . '/' . $filename, $decoded);
+
+        return $filename;
+    }
+
+    /**
+     * @param  list<string>|null  $filenames
+     */
+    public static function deleteImages(?array $filenames, string $folder): void
+    {
+        if ($filenames === null) {
+            return;
+        }
+
+        foreach ($filenames as $file) {
+            if ($file) {
+                Storage::disk('public')->delete($folder . '/' . basename($file));
+            }
+        }
+    }
+
+    public static function mergeImageUpdates(
+        ?array $existing,
+        ?array $incoming,
+        string $folder
+    ): ?array {
+        $existingImages = is_array($existing) ? $existing : ($existing ? (array) $existing : []);
+        $newImages = $existingImages;
+
+        if ($incoming !== null) {
+            $newImages = self::processImageArray($incoming, $folder) ?? [];
+            $removed = array_diff($existingImages, $newImages);
+            self::deleteImages(array_values($removed), $folder);
+        }
+
+        return $newImages !== [] ? $newImages : null;
+    }
+}
