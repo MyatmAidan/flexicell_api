@@ -24,11 +24,24 @@ class DeviceRepository implements DeviceRepositoryInterface
         $query = Utility::applySearch($request, $query, [
             'imei',
             'status',
+            'condition_grade',
             'productVariant.product.phoneModel.model_name',
             'productVariant.product.phoneModel.brand.brand_name',
+            'productVariant.ramOption.value',
+            'productVariant.storageOption.value',
+            'productVariant.colorOption.name',
+            'productVariant.colorOption.value',
         ]);
         $query = Utility::applySort($request, $query, ['imei', 'status', 'created_at'], 'created_at');
         $query = Utility::applyFilter($request, $query, ['status', 'warranty_id']);
+
+        if ($request->filled('product_id')) {
+            $productId = (int) $request->input('product_id');
+            $query->whereHas('productVariant', function ($variantQuery) use ($productId) {
+                $variantQuery->where('product_id', $productId);
+            });
+        }
+
         $query = Utility::applyLatestTimestamp($request, $query);
 
         return Utility::applyPagination($request, $query, 15);

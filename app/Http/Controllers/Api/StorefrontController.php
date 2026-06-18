@@ -86,6 +86,18 @@ class StorefrontController extends Controller
         );
     }
 
+    public function brands(Request $request): JsonResponse
+    {
+        $categoryId = $request->filled('category_id')
+            ? (int) $request->input('category_id')
+            : null;
+
+        return ApiResponse::success(
+            $this->storefrontService->listBrands($categoryId),
+            'Brands retrieved successfully.'
+        );
+    }
+
     public function blogs(Request $request): JsonResponse
     {
         $result = $this->storefrontService->listBlogs($request);

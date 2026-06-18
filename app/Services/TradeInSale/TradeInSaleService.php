@@ -151,7 +151,7 @@ class TradeInSaleService implements TradeInSaleServiceInterface
                         throw ValidationException::withMessages(["items.$index.device_id" => ['Device IMEI is not set yet.']]);
                     }
 
-                    $unitPrice = isset($line['unit_price']) ? (float) $line['unit_price'] : (float) ($product->selling_price ?? 0);
+                    $unitPrice = $this->resolveLineUnitPrice($line, $device, $index);
                     $lineTotal = ($unitPrice - $discountPrice);
                     $totalAmount += $unitPrice;
                     $discountAmount += $discountPrice;
@@ -205,9 +205,8 @@ class TradeInSaleService implements TradeInSaleServiceInterface
                         throw ValidationException::withMessages(["items.$index.quantity" => ['Not enough available devices.']]);
                     }
 
-                    $unitPrice = isset($line['unit_price']) ? (float) $line['unit_price'] : (float) ($product->selling_price ?? 0);
-
                     foreach ($allocDevices as $allocDevice) {
+                        $unitPrice = $this->resolveLineUnitPrice($line, $allocDevice, $index);
                         $lineTotal = ($unitPrice - $discountPrice);
                         $totalAmount += $unitPrice;
                         $discountAmount += $discountPrice;
@@ -353,5 +352,24 @@ class TradeInSaleService implements TradeInSaleServiceInterface
                 'receipt_url' => '/api/orders/'.$order->id.'/receipt',
             ];
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $line
+     */
+    private function resolveLineUnitPrice(array $line, Device $device, int $index): float
+    {
+        if (isset($line['unit_price']) && (float) $line['unit_price'] > 0) {
+            return (float) $line['unit_price'];
+        }
+
+        $price = (float) ($device->selling_price ?? 0);
+        if ($price <= 0) {
+            throw ValidationException::withMessages([
+                "items.$index.unit_price" => ['Device selling price is not set.'],
+            ]);
+        }
+
+        return $price;
     }
 }

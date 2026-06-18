@@ -213,6 +213,24 @@ class StorefrontService implements StorefrontServiceInterface
             ->all();
     }
 
+    public function listBrands(?int $categoryId = null): array
+    {
+        $query = Brands::query()->orderBy('brand_name');
+
+        $query->whereHas('phone_model', function ($q) use ($categoryId) {
+            $q->whereHas('products');
+            if ($categoryId !== null) {
+                $q->where('category_id', $categoryId);
+            }
+        });
+
+        return $query->get(['id', 'brand_name', 'logo'])->map(fn ($brand) => [
+            'id' => $brand->id,
+            'brand_name' => $brand->brand_name,
+            'logo' => $brand->logoUrl(),
+        ])->all();
+    }
+
     public function listBlogs(Request $request): array
     {
         $perPage = max(1, min(50, (int) $request->input('per_page', 9)));

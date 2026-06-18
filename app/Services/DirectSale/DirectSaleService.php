@@ -51,25 +51,11 @@ class DirectSaleService implements DirectSaleServiceInterface
                 ->whereNull('order_id')
                 ->count();
 
-            $fallbackDevicePrice = Device::query()
-                ->whereHas('productVariant', fn ($q) => $q->where('product_id', $product->id))
-                ->where('status', 'available')
-                ->whereNull('order_id')
-                ->whereNotNull('selling_price')
-                ->orderBy('selling_price')
-                ->value('selling_price');
-
-            $effectivePrice = (float) ($product->getAttributes()['selling_price'] ?? 0);
-            if ($effectivePrice <= 0 && $fallbackDevicePrice !== null) {
-                $effectivePrice = (float) $fallbackDevicePrice;
-            }
-
             return [
                 'id' => $product->id,
                 'label' => ($product->phoneModel->model_name ?? '-').' ('.$product->product_type.')',
                 'brand' => $product->phoneModel?->brand?->brand_name ?? '-',
                 'product_type' => $product->product_type,
-                'selling_price' => $effectivePrice,
                 'stock_quantity' => (int) $availableDevices,
                 'available_devices' => (int) $availableDevices,
                 'image' => $firstImage,
@@ -117,9 +103,6 @@ class DirectSaleService implements DirectSaleServiceInterface
         $product = $device->product;
         $variant = $device->productVariant;
         $effectivePrice = (float) ($device->selling_price ?? 0);
-        if ($effectivePrice <= 0) {
-            $effectivePrice = (float) ($product?->selling_price ?? 0);
-        }
 
         return [
             'available' => true,
@@ -323,9 +306,7 @@ class DirectSaleService implements DirectSaleServiceInterface
                         throw ValidationException::withMessages(["items.$index.device_id" => ['Device IMEI is not set yet.']]);
                     }
 
-                    $unitPrice = isset($line['unit_price'])
-                        ? (float) $line['unit_price']
-                        : (float) ($productForDevice->selling_price ?? 0);
+                    $unitPrice = $this->resolveLineUnitPrice($line, $device, $index);
 
                     if ($discountPrice > $unitPrice) {
                         throw ValidationException::withMessages(["items.$index.discount_price" => ['Discount cannot exceed unit price.']]);
@@ -398,15 +379,13 @@ class DirectSaleService implements DirectSaleServiceInterface
                         throw ValidationException::withMessages(["items.$index.quantity" => ['Insufficient available devices for the selected variant.']]);
                     }
 
-                    $unitPrice = isset($line['unit_price'])
-                        ? (float) $line['unit_price']
-                        : (float) ($product->selling_price ?? 0);
-
-                    if ($discountPrice > $unitPrice) {
-                        throw ValidationException::withMessages(["items.$index.discount_price" => ['Discount cannot exceed unit price.']]);
-                    }
-
                     foreach ($allocDevices as $allocDevice) {
+                        $unitPrice = $this->resolveLineUnitPrice($line, $allocDevice, $index);
+
+                        if ($discountPrice > $unitPrice) {
+                            throw ValidationException::withMessages(["items.$index.discount_price" => ['Discount cannot exceed unit price.']]);
+                        }
+
                         $lineTotal = ($unitPrice - $discountPrice);
                         $totalAmount += $unitPrice;
                         $discountAmount += $discountPrice;
@@ -563,5 +542,24 @@ class DirectSaleService implements DirectSaleServiceInterface
                 'receipt_url' => '/api/orders/'.$order->id.'/receipt',
             ];
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $line
+     */
+    private function resolveLineUnitPrice(array $line, Device $device, int $index): float
+    {
+        if (isset($line['unit_price']) && (float) $line['unit_price'] > 0) {
+            return (float) $line['unit_price'];
+        }
+
+        $price = (float) ($device->selling_price ?? 0);
+        if ($price <= 0) {
+            throw ValidationException::withMessages([
+                "items.$index.unit_price" => ['Device selling price is not set.'],
+            ]);
+        }
+
+        return $price;
     }
 }

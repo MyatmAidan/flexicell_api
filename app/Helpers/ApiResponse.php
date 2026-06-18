@@ -2,7 +2,9 @@
 
 namespace App\Helpers;
 
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 
 class ApiResponse
 {
@@ -98,6 +100,18 @@ class ApiResponse
 
     public static function withPagination($query, $resource, $message = 'Data retrieved successfully')
     {
+        if ($query instanceof Collection) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => $resource::collection($query),
+            ], 200);
+        }
+
+        if (! $query instanceof Paginator) {
+            return self::success($resource::collection(collect($query)), $message);
+        }
+
         $data = $query->items();
 
         return response()->json([

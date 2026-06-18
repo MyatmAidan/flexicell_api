@@ -38,7 +38,9 @@ class DeviceService implements DeviceServiceInterface
         $data = $request->validated();
 
         return DB::transaction(function () use ($request, $data) {
-            $colorOptionId = $data['color_option_id'] ?? null;
+            $colorOptionId = isset($data['color_option_id']) && $data['color_option_id'] !== ''
+                ? (int) $data['color_option_id']
+                : null;
             if ($request->filled('new_color_name')) {
                 $colorOptionId = VariantStock::getOrCreateColorOption(
                     $request->input('new_color_name'),
@@ -56,7 +58,9 @@ class DeviceService implements DeviceServiceInterface
             return $this->deviceRepository->create([
                 'product_variant_id' => $variantId,
                 'imei' => $data['imei'],
-                'warranty_id' => $data['warranty_id'] ?? null,
+                'warranty_id' => isset($data['warranty_id']) && $data['warranty_id'] !== ''
+                    ? (int) $data['warranty_id']
+                    : null,
                 'battery_percentage' => $data['battery_percentage'],
                 'condition_grade' => $data['condition_grade'],
                 'status' => $data['status'] ?? 'available',
@@ -77,7 +81,9 @@ class DeviceService implements DeviceServiceInterface
         $data = $request->validated();
 
         return DB::transaction(function () use ($request, $data, $device) {
-            $colorOptionId = $data['color_option_id'] ?? null;
+            $colorOptionId = isset($data['color_option_id']) && $data['color_option_id'] !== ''
+                ? (int) $data['color_option_id']
+                : null;
             if ($request->filled('new_color_name')) {
                 $colorOptionId = VariantStock::getOrCreateColorOption(
                     $request->input('new_color_name'),
@@ -95,7 +101,9 @@ class DeviceService implements DeviceServiceInterface
             return $this->deviceRepository->update($device, [
                 'product_variant_id' => $variantId,
                 'imei' => $data['imei'],
-                'warranty_id' => $data['warranty_id'] ?? null,
+                'warranty_id' => isset($data['warranty_id']) && $data['warranty_id'] !== ''
+                    ? (int) $data['warranty_id']
+                    : null,
                 'battery_percentage' => $data['battery_percentage'],
                 'condition_grade' => $data['condition_grade'],
                 'status' => $data['status'] ?? 'available',

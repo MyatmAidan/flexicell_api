@@ -19,19 +19,34 @@ class Utility
             $search = $request->search;
             $query->where(function ($q) use ($searchFields, $search) {
                 foreach ($searchFields as $field) {
-                    if (str_contains($field, '.')) {
-                        [$relationship, $relationshipField] = explode('.', $field, 2);
-                        $q->orWhereHas($relationship, function ($relQuery) use ($relationshipField, $search) {
-                            $relQuery->where($relationshipField, 'like', "%{$search}%");
-                        });
-                    } else {
-                        $q->orWhere($field, 'like', "%{$search}%");
-                    }
+                    $q->orWhere(function ($subQuery) use ($field, $search) {
+                        self::applySearchField($subQuery, $field, $search);
+                    });
                 }
             });
         }
 
         return $query;
+    }
+
+    /**
+     * Apply a single search field, supporting nested relationship paths.
+     */
+    private static function applySearchField(
+        Builder|QueryBuilder $query,
+        string $field,
+        string $search
+    ): void {
+        if (str_contains($field, '.')) {
+            [$relationship, $rest] = explode('.', $field, 2);
+            $query->whereHas($relationship, function ($relQuery) use ($rest, $search) {
+                self::applySearchField($relQuery, $rest, $search);
+            });
+
+            return;
+        }
+
+        $query->where($field, 'like', "%{$search}%");
     }
 
     public static function applySearchDateBetween(

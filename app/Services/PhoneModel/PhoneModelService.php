@@ -49,7 +49,10 @@ class PhoneModelService implements PhoneModelServiceInterface
                 'release_year' => $data['release_year'] ?? null,
                 'description' => $data['description'] ?? null,
                 'available_color' => $data['available_color'] ?? null,
-                'image' => ImageHelper::processImageArray($request->input('image'), 'phone_model'),
+                'image' => ImageHelper::processImageArray(
+                    ImageHelper::resolveRequestImages($request),
+                    'phone_model'
+                ),
             ]);
 
             return $phoneModel;
@@ -79,7 +82,9 @@ class PhoneModelService implements PhoneModelServiceInterface
                 'available_color' => $data['available_color'] ?? null,
                 'image' => ImageHelper::mergeImageUpdates(
                     $phoneModel->image,
-                    $request->has('image') ? $request->input('image') : null,
+                    ImageHelper::requestHasImages($request)
+                        ? ImageHelper::resolveRequestImages($request)
+                        : null,
                     'phone_model'
                 ),
             ]);

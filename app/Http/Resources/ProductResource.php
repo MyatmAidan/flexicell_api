@@ -28,7 +28,6 @@ class ProductResource extends JsonResource
                 isset($this->available_devices_count),
                 (int) $this->available_devices_count
             ),
-            'selling_price' => (float) $this->selling_price,
             'stock_quantity' => (int) $this->stock_quantity,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

@@ -4,11 +4,46 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 final class ImageHelper
 {
+    /**
+     * Read uploaded files or base64/filename arrays from a multipart or JSON request.
+     *
+     * @return array<int, string|UploadedFile>|null
+     */
+    public static function resolveRequestImages(Request $request, string $key = 'image'): ?array
+    {
+        $files = $request->file($key);
+        if (is_array($files)) {
+            $files = array_values(array_filter($files));
+            if ($files !== []) {
+                return $files;
+            }
+        }
+
+        $input = $request->input($key);
+        if (is_array($input) && $input !== []) {
+            return $input;
+        }
+
+        return null;
+    }
+
+    public static function requestHasImages(Request $request, string $key = 'image'): bool
+    {
+        if ($request->hasFile($key)) {
+            return true;
+        }
+
+        $input = $request->input($key);
+
+        return is_array($input) && $input !== [];
+    }
+
     /**
      * Process an array of base64 strings, existing filenames, or uploaded files.
      *

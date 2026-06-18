@@ -42,6 +42,7 @@ Route::middleware(['set.locale'])->group(function () {
 
     Route::prefix('public')->group(function () {
         Route::get('/categories', [StorefrontController::class, 'categories']);
+        Route::get('/brands', [StorefrontController::class, 'brands']);
         Route::get('/products/scroll', [StorefrontController::class, 'scrollProducts']);
         Route::get('/products/search', [StorefrontController::class, 'searchProducts']);
         Route::get('/products/{product}', [StorefrontController::class, 'productDetail'])

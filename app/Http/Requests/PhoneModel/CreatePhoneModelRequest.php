@@ -30,7 +30,7 @@ class CreatePhoneModelRequest extends FormRequest
             'available_color.*.name' => ['nullable', 'string'],
             'available_color.*.value' => ['nullable', 'string'],
             'image' => ['nullable', 'array'],
-            'image.*' => ['nullable'],
+            'image.*' => ['nullable', 'file', 'image', 'max:10240'],
         ];
     }
 }

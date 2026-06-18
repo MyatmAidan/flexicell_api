@@ -36,6 +36,11 @@ interface StorefrontServiceInterface
     public function listCategories(): array;
 
     /**
+     * @return list<array<string, mixed>>
+     */
+    public function listBrands(?int $categoryId = null): array;
+
+    /**
      * @return array<string, mixed>
      */
     public function listBlogs(Request $request): array;
