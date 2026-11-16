@@ -33,7 +33,7 @@ Route::get('/health', function () {
     );
 });
 
-// Public auth + storefront
+// public auth + storefront
 Route::middleware(['set.locale'])->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/register', [AuthController::class, 'register']);

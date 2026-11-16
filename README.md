@@ -81,3 +81,6 @@ Register bindings in `app/Providers/RepositoryAndServiceProvider.php`.
 | Models, migrations, services | Axios client |
 | Sanctum tokens | Token storage |
 # flexicell_api
+
+
+composer require --dev laravel-uml/uml

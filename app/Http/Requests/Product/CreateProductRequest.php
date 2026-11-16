@@ -22,7 +22,7 @@ class CreateProductRequest extends FormRequest
             'warranty_id' => ['nullable', 'exists:warranties,id'],
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'array'],
-            'image.*' => ['nullable'],
+            'image.*' => ['nullable', 'file', 'image', 'max:5120'],
         ];
 
         if ($this->input('product_type') === 'second hand') {

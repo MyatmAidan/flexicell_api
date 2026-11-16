@@ -13,7 +13,6 @@ use App\Repositories\SupplierPurchase\SupplierPurchaseRepositoryInterface;
 use App\Support\VariantStock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,15 +32,15 @@ class SupplierPurchaseService implements SupplierPurchaseServiceInterface
         return $this->supplierPurchaseRepository->findById($id);
     }
 
-    public function create(array $data): SupplierPurchase
+    public function create(array $data, string $userId): SupplierPurchase
     {
-        return DB::transaction(function () use ($data) {
+        return DB::transaction(function () use ($data, $userId) {
             $itemRows = $this->buildItemRows($data['items'] ?? []);
             $totals = $this->computeTotals($itemRows, $data);
 
             $purchase = SupplierPurchase::create([
                 'supplier_id' => $data['supplier_id'],
-                'user_id' => Auth::id(),
+                'user_id' => $userId,
                 'invoice_number' => $this->allocateInvoiceNumber(),
                 'total_amount' => $totals['total_amount'],
                 'tax_amount' => $totals['tax_amount'],
@@ -162,6 +161,8 @@ class SupplierPurchaseService implements SupplierPurchaseServiceInterface
     public function searchVariants(Request $request): Collection
     {
         $q = trim((string) $request->get('q', ''));
+        $limit = (int) $request->get('limit', $q === '' ? 500 : 50);
+        $limit = max(1, min(500, $limit));
 
         return ProductVariant::query()
             ->with(['product.phoneModel.brand', 'ramOption', 'storageOption', 'colorOption'])
@@ -169,7 +170,8 @@ class SupplierPurchaseService implements SupplierPurchaseServiceInterface
             ->when($q !== '', function ($query) use ($q) {
                 $query->whereHas('product.phoneModel', fn ($pm) => $pm->where('model_name', 'like', "%{$q}%"));
             })
-            ->limit(50)
+            ->orderBy('id')
+            ->limit($limit)
             ->get();
     }
 

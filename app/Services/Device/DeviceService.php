@@ -66,7 +66,10 @@ class DeviceService implements DeviceServiceInterface
                 'status' => $data['status'] ?? 'available',
                 'purchase_price' => $data['purchase_price'] ?? null,
                 'selling_price' => $data['selling_price'] ?? null,
-                'image' => ImageHelper::processImageArray($request->input('image'), 'devices'),
+                'image' => ImageHelper::processImageArray(
+                    ImageHelper::resolveRequestImages($request),
+                    'devices'
+                ),
             ]);
         });
     }
@@ -111,7 +114,9 @@ class DeviceService implements DeviceServiceInterface
                 'selling_price' => $data['selling_price'] ?? null,
                 'image' => ImageHelper::mergeImageUpdates(
                     $device->image,
-                    $request->has('image') ? $request->input('image') : null,
+                    ImageHelper::requestHasImages($request)
+                        ? ImageHelper::resolveRequestImages($request)
+                        : null,
                     'devices'
                 ),
             ]);

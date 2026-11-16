@@ -6,11 +6,7 @@ use App\Models\Brands;
 use App\Models\Category;
 use App\Models\Phone_model;
 
-/**
- * Phones + tablets from Anycall pricelist — stock, selling prices, purchase ~94%.
- *
- * @see https://anycallmobilemm.com/pricelist/ (22.5.2026)
- */
+
 final class PhoneProductCatalog
 {
     /**
@@ -47,7 +43,7 @@ final class PhoneProductCatalog
 
         $brandIds = Brands::pluck('id', 'brand_name');
         $grouped  = collect(self::variantDefinitions())->groupBy(
-            fn (array $v) => $v['brand'] . '|' . $v['model']
+            fn(array $v) => $v['brand'] . '|' . $v['model']
         );
 
         foreach ($grouped as $items) {
@@ -90,18 +86,18 @@ final class PhoneProductCatalog
     }
 
     /**
-     * @return list<array{model_name: string, product_type: string, description: string, image: null}>
+     * @return list<array{model_name: string, product_type: string, description: null, image: null}>
      */
     public static function productRows(): array
     {
         $models = collect(self::variantDefinitions())
-            ->unique(fn (array $v) => $v['model'])
+            ->unique(fn(array $v) => $v['model'])
             ->values();
 
-        return $models->map(fn (array $v) => [
+        return $models->map(fn(array $v) => [
             'model_name'   => $v['model'],
             'product_type' => 'new',
-            'description'  => 'Anycall pricelist stock — ' . $v['model'],
+            'description'  => null,
             'image'        => null,
         ])->all();
     }
@@ -460,7 +456,7 @@ final class PhoneProductCatalog
 
         return match ($brand) {
             'Apple'  => 'Apple Silicon',
-            'Samsung'=> 'Snapdragon / Exynos',
+            'Samsung' => 'Snapdragon / Exynos',
             'Google' => 'Google Tensor',
             'Huawei' => 'Kirin',
             'Xiaomi' => 'Snapdragon / MediaTek',

@@ -18,8 +18,11 @@ final class ImageHelper
     public static function resolveRequestImages(Request $request, string $key = 'image'): ?array
     {
         $files = $request->file($key);
+        if ($files instanceof UploadedFile) {
+            return [$files];
+        }
         if (is_array($files)) {
-            $files = array_values(array_filter($files));
+            $files = array_values(array_filter($files, fn ($file) => $file instanceof UploadedFile));
             if ($files !== []) {
                 return $files;
             }
@@ -115,14 +118,33 @@ final class ImageHelper
         ?array $incoming,
         string $folder
     ): ?array {
-        $existingImages = is_array($existing) ? $existing : ($existing ? (array) $existing : []);
-        $newImages = $existingImages;
+        $existingImages = is_array($existing) ? array_values($existing) : [];
 
-        if ($incoming !== null) {
-            $newImages = self::processImageArray($incoming, $folder) ?? [];
-            $removed = array_diff($existingImages, $newImages);
-            self::deleteImages(array_values($removed), $folder);
+        if ($incoming === null) {
+            return $existingImages !== [] ? $existingImages : null;
         }
+
+        $uploads = [];
+        $keepNames = [];
+        foreach ($incoming as $img) {
+            if ($img instanceof UploadedFile || (is_string($img) && preg_match('/^data:image\//', $img))) {
+                $uploads[] = $img;
+            } elseif (is_string($img) && $img !== '') {
+                $keepNames[] = basename($img);
+            }
+        }
+
+        $storedNew = self::processImageArray($uploads !== [] ? $uploads : null, $folder) ?? [];
+
+        if ($uploads !== [] && $keepNames === []) {
+            $newImages = array_values(array_unique(array_merge($existingImages, $storedNew)));
+
+            return $newImages !== [] ? $newImages : null;
+        }
+
+        $newImages = array_values(array_unique(array_merge($keepNames, $storedNew)));
+        $removed = array_diff($existingImages, $newImages);
+        self::deleteImages(array_values($removed), $folder);
 
         return $newImages !== [] ? $newImages : null;
     }

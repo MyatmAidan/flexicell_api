@@ -21,7 +21,7 @@ class UpdateProductRequest extends FormRequest
             'product_type' => ['required', 'in:new,second hand'],
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'array'],
-            'image.*' => ['nullable'],
+            'image.*' => ['nullable', 'file', 'image', 'max:5120'],
         ];
     }
 }

@@ -14,7 +14,7 @@ interface SupplierPurchaseServiceInterface
 
     public function findById(int|string $id): ?SupplierPurchase;
 
-    public function create(array $data): SupplierPurchase;
+    public function create(array $data, string $userId): SupplierPurchase;
 
     /**
      * @param  array<int, list<array<string, mixed>>>  $devicesByItemId

@@ -8,6 +8,7 @@ use App\Models\Blog;
 use App\Models\Brands;
 use App\Models\Category;
 use App\Models\Device;
+use App\Models\Phone_model;
 use App\Models\Product;
 use App\Models\WarrantyDetail;
 use Illuminate\Http\Request;
@@ -33,6 +34,102 @@ class StorefrontService implements StorefrontServiceInterface
         }
 
         return [];
+    }
+
+    /**
+     * Extra spec rows stored on the phone model description JSON.
+     *
+     * @return list<array{key: string, value: string}>
+     */
+    private function phoneModelDescriptionSpecs(?Phone_model $phoneModel): array
+    {
+        $description = $phoneModel?->description;
+        if (! is_array($description)) {
+            return [];
+        }
+
+        $specs = [];
+        foreach ($description as $index => $item) {
+            if (is_array($item)) {
+                $key = trim((string) ($item['key'] ?? ''));
+                $value = trim((string) ($item['value'] ?? ''));
+                if ($value === '') {
+                    continue;
+                }
+                $specs[] = [
+                    'key' => $key !== '' ? $key : (string) ((int) $index + 1),
+                    'value' => $value,
+                ];
+            } elseif (is_string($index) && (is_string($item) || is_numeric($item)) && trim((string) $item) !== '') {
+                $specs[] = ['key' => $index, 'value' => (string) $item];
+            } elseif (is_string($item) && trim($item) !== '') {
+                $specs[] = ['key' => (string) ((int) $index + 1), 'value' => $item];
+            }
+        }
+
+        return $specs;
+    }
+
+    /**
+     * @return list<array{name: string, value: string|null}>
+     */
+    private function phoneModelColors(mixed $colors): array
+    {
+        if (! is_array($colors)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($colors as $color) {
+            if (is_string($color) && trim($color) !== '') {
+                $out[] = ['name' => trim($color), 'value' => null];
+                continue;
+            }
+            if (! is_array($color)) {
+                continue;
+            }
+            $name = trim((string) ($color['name'] ?? ''));
+            $hex = $color['value'] ?? $color['hex'] ?? null;
+            $hex = is_string($hex) && $hex !== '' ? $hex : null;
+            if ($name === '' && $hex) {
+                $name = $hex;
+            }
+            if ($name !== '') {
+                $out[] = ['name' => $name, 'value' => $hex];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return list<array{name: string, value: string|null}>
+     */
+    private function productColors(Product $product, ?Phone_model $phoneModel): array
+    {
+        $colors = $this->phoneModelColors($phoneModel?->available_color);
+        if ($colors !== []) {
+            return $colors;
+        }
+
+        $product->loadMissing('variants.colorOption');
+
+        return $product->variants
+            ->map(fn ($variant) => $variant->colorOption)
+            ->filter()
+            ->unique('id')
+            ->map(function ($color) {
+                $name = trim((string) ($color->name ?? ''));
+                $value = is_string($color->value ?? null) ? $color->value : null;
+                if ($name === '' && $value) {
+                    $name = $value;
+                }
+
+                return $name !== '' ? ['name' => $name, 'value' => $value] : null;
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     public function scrollProducts(Request $request): array
@@ -188,7 +285,15 @@ class StorefrontService implements StorefrontServiceInterface
     {
         $product->load('phoneModel.brand', 'phoneModel.category');
         $phoneModel = $product->phoneModel;
-        $images = $this->productImagePaths($product->image);
+        $productImages = $this->productImagePaths($product->image);
+        $modelImages = $this->productImagePaths($phoneModel?->image);
+
+        $images = collect($productImages)
+            ->map(fn ($img) => asset('storage/products/'.$img))
+            ->concat(collect($modelImages)->map(fn ($img) => asset('storage/phone_model/'.$img)))
+            ->unique()
+            ->values()
+            ->all();
 
         return [
             'id' => $product->id,
@@ -197,11 +302,14 @@ class StorefrontService implements StorefrontServiceInterface
             'category_name' => $phoneModel?->category?->category_name ?? 'Gadget',
             'product_type' => $product->product_type,
             'description' => $product->description,
+            'processor' => $phoneModel?->processor,
+            'battery_capacity' => $phoneModel?->battery_capacity,
+            'release_year' => $phoneModel?->release_year,
             'selling_price' => (float) $product->selling_price,
             'stock_quantity' => (int) $product->stock_quantity,
-            'images' => collect($images)->map(fn ($img) => asset('storage/products/'.$img))->values()->all(),
-            'available_colors' => $phoneModel?->available_color ?? [],
-            'specifications' => is_array($phoneModel?->description) ? $phoneModel->description : [],
+            'images' => $images,
+            'available_colors' => $this->productColors($product, $phoneModel),
+            'specifications' => $this->phoneModelDescriptionSpecs($phoneModel),
         ];
     }
 

@@ -41,7 +41,10 @@ class ProductService implements ProductServiceInterface
         $data = $request->validated();
 
         return DB::transaction(function () use ($request, $data) {
-            $imageFiles = ImageHelper::processImageArray($request->input('image'), 'products');
+            $imageFiles = ImageHelper::processImageArray(
+                ImageHelper::resolveRequestImages($request),
+                'products'
+            );
             $isSecondHand = $data['product_type'] === 'second hand';
 
             $product = $this->productRepository->findByPhoneModelAndType(
@@ -121,7 +124,9 @@ class ProductService implements ProductServiceInterface
                 'description' => $data['description'] ?? null,
                 'image' => ImageHelper::mergeImageUpdates(
                     $product->image,
-                    $request->has('image') ? $request->input('image') : null,
+                    ImageHelper::requestHasImages($request)
+                        ? ImageHelper::resolveRequestImages($request)
+                        : null,
                     'products'
                 ),
             ]);

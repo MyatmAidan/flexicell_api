@@ -37,7 +37,10 @@ class SupplierPurchaseController extends Controller
         $this->requirePermission($request, 'supplier.manage');
 
         try {
-            $purchase = $this->supplierPurchaseService->create($request->validated());
+            $purchase = $this->supplierPurchaseService->create(
+                $request->validated(),
+                (string) $request->user()->id
+            );
         } catch (ValidationException $e) {
             return ApiResponse::validationError($e->errors(), collect($e->errors())->flatten()->first() ?? 'Validation failed.');
         }
